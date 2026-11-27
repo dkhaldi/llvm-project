@@ -20,22 +20,22 @@ class LLVM_UnaryIntrOpBase<string func, Type element,
            /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
            requiresFastmath> {
   dag commonArgs = (ins LLVM_ScalarOrVectorOf<element>:$in);
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
 }
 
 class LLVM_UnaryIntrOpI<string func, list<Trait> traits = []> :
     LLVM_UnaryIntrOpBase<func, AnySignlessInteger, traits> {
-  let arguments = commonArgs;
+  let arguments = !con(commonArgs, baseArgs);
 }
 
 class LLVM_UnaryIntrOpF<string func, list<Trait> traits = []> :
     LLVM_UnaryIntrOpBase<func, LLVM_AnyFloat, traits, /*requiresFastmath=*/1> {
   dag fmfArg = (
     ins DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
-  let arguments = !con(commonArgs, fmfArg);
+  let arguments = !con(commonArgs, fmfArg, baseArgs);
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` functional-type(operands, results)";
+      "(`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 class LLVM_BinarySameArgsIntrOpBase<string func, Type element,
@@ -46,13 +46,13 @@ class LLVM_BinarySameArgsIntrOpBase<string func, Type element,
            requiresFastmath> {
   dag commonArgs = (ins LLVM_ScalarOrVectorOf<element>:$a,
                         LLVM_ScalarOrVectorOf<element>:$b);
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
 }
 
 class LLVM_BinarySameArgsIntrOpI<string func, list<Trait> traits = []> :
     LLVM_BinarySameArgsIntrOpBase<func, AnySignlessInteger, traits> {
-  let arguments = commonArgs;
+  let arguments = !con(commonArgs, baseArgs);
 }
 
 class LLVM_BinarySameArgsIntrOpF<string func, list<Trait> traits = []> :
@@ -60,9 +60,9 @@ class LLVM_BinarySameArgsIntrOpF<string func, list<Trait> traits = []> :
                                   /*requiresFastmath=*/1> {
   dag fmfArg = (
     ins DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
-  let arguments = !con(commonArgs, fmfArg);
+  let arguments = !con(commonArgs, fmfArg, baseArgs);
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` functional-type(operands, results)";
+      "(`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 class LLVM_TernarySameArgsIntrOpBase<string func, Type element,
@@ -74,13 +74,13 @@ class LLVM_TernarySameArgsIntrOpBase<string func, Type element,
   dag commonArgs = (ins LLVM_ScalarOrVectorOf<element>:$a,
                        LLVM_ScalarOrVectorOf<element>:$b,
                        LLVM_ScalarOrVectorOf<element>:$c);
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
 }
 
 class LLVM_TernarySameArgsIntrOpI<string func, list<Trait> traits = []> :
     LLVM_TernarySameArgsIntrOpBase<func, AnySignlessInteger, traits> {
-  let arguments = commonArgs;
+  let arguments = !con(commonArgs, baseArgs);
 }
 
 class LLVM_TernarySameArgsIntrOpF<string func, list<Trait> traits = []> :
@@ -88,9 +88,9 @@ class LLVM_TernarySameArgsIntrOpF<string func, list<Trait> traits = []> :
                                   /*requiresFastmath=*/1> {
   dag fmfArg = (
     ins DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
-  let arguments = !con(commonArgs, fmfArg);
+  let arguments = !con(commonArgs, fmfArg, baseArgs);
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` functional-type(operands, results)";
+      "(`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 class LLVM_CountZerosIntrOp<string func, list<Trait> traits = []> :
@@ -99,8 +99,8 @@ class LLVM_CountZerosIntrOp<string func, list<Trait> traits = []> :
             /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
             /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
             /*immArgPositions=*/[1], /*immArgAttrNames=*/["is_zero_poison"]> {
-  let arguments = (ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$in,
-                   I1Attr:$is_zero_poison);
+  let arguments = !con((ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$in,
+                   I1Attr:$is_zero_poison), baseArgs);
 }
 
 def LLVM_AbsOp : LLVM_OneResultIntrOp<"abs", [], [0], [Pure],
@@ -108,8 +108,8 @@ def LLVM_AbsOp : LLVM_OneResultIntrOp<"abs", [], [0], [Pure],
     /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
     /*immArgPositions=*/[1], /*immArgAttrNames=*/["is_int_min_poison"]> {
   let partition = LLVM_IntegerIntrinsicPartition;
-  let arguments = (ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$in,
-                   I1Attr:$is_int_min_poison);
+  let arguments = !con((ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$in,
+                   I1Attr:$is_int_min_poison), baseArgs);
 }
 
 // Do not use LLVM_UnaryIntrOpF here: arithmetic.fence operates on floating
@@ -117,7 +117,7 @@ def LLVM_AbsOp : LLVM_OneResultIntrOp<"abs", [], [0], [Pure],
 def LLVM_ArithmeticFenceOp
     : LLVM_UnaryIntrOpBase<"arithmetic.fence", LLVM_AnyFloat> {
   let partition = LLVM_GeneralIntrinsicPartition;
-  let arguments = commonArgs;
+  let arguments = !con(commonArgs, baseArgs);
 }
 
 let partition = LLVM_FloatIntrinsicPartition in {
@@ -125,7 +125,7 @@ def LLVM_IsFPClass : LLVM_OneResultIntrOp<"is.fpclass", [], [0], [Pure],
   /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
   /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
   /*immArgPositions=*/[1], /*immArgAttrNames=*/["bit"]> {
-  let arguments = (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$in, I32Attr:$bit);
+  let arguments = !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$in, I32Attr:$bit), baseArgs);
 }
 
 def LLVM_CopySignOp : LLVM_BinarySameArgsIntrOpF<"copysign">;
@@ -136,20 +136,20 @@ def LLVM_LoadExpOp : LLVM_OneResultIntrOp<"ldexp", [], [0,1],
     [Pure, SameOperandsShape], /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
         /*requiresFastmath=*/1> {
     let arguments =
-        (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
+        !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
             LLVM_ScalarOrVectorOf<AnySignlessInteger>:$exp,
-            DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
+            DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags), baseArgs);
     let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-            "attr-dict `:` "
+            "(`strictfp` $strictfp^)? attr-dict `:` "
             "functional-type(operands, results)";
 }
 def LLVM_FractionExpOp : LLVM_TwoResultIntrOp<"frexp", [0, 1], [],
     [Pure], /*requiresFastmath=*/1> {
     let arguments =
-        (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
-        DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
+        !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
+        DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags), baseArgs);
     let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-        "attr-dict `:` "
+        "(`strictfp` $strictfp^)? attr-dict `:` "
         "functional-type(operands, results)";
 }
 def LLVM_FAbsOp : LLVM_UnaryIntrOpF<"fabs">;
@@ -167,7 +167,7 @@ def LLVM_Prefetch : LLVM_ZeroResultIntrOp<"prefetch", [0],
   /*immArgPositions=*/[1, 2, 3], /*immArgAttrNames=*/["rw", "hint", "cache"]
 > {
   let partition = LLVM_CodeGenIntrinsicPartition;
-  let arguments = (ins LLVM_AnyPointer:$addr, I32Attr:$rw, I32Attr:$hint, I32Attr:$cache);
+  let arguments = !con((ins LLVM_AnyPointer:$addr, I32Attr:$rw, I32Attr:$hint, I32Attr:$cache), baseArgs);
 }
 let partition = LLVM_FloatIntrinsicPartition in {
 def LLVM_RoundEvenOp : LLVM_UnaryIntrOpF<"roundeven">;
@@ -179,19 +179,19 @@ def LLVM_PowIOp : LLVM_OneResultIntrOp<"powi", [], [0,1],
     [Pure], /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
             /*requiresFastmath=*/1> {
     let arguments =
-      (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
+      !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
            AnySignlessInteger:$power,
-           DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
+           DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags), baseArgs);
     let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-        "attr-dict `:` "
+        "(`strictfp` $strictfp^)? attr-dict `:` "
         "functional-type(operands, results)";
 }
 def LLVM_RintOp : LLVM_UnaryIntrOpF<"rint">;
 def LLVM_NearbyintOp : LLVM_UnaryIntrOpF<"nearbyint">;
 class LLVM_IntRoundIntrOpBase<string func, Type element = LLVM_AnyFloat> :
         LLVM_OneResultIntrOp<func, [0], [0], [Pure]> {
-  let arguments = (ins element:$val);
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let arguments = !con((ins element:$val), baseArgs);
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
 }
 class LLVM_ScalarOrVectorIntRoundIntrOpBase<string func> :
@@ -231,10 +231,10 @@ def LLVM_UMinOp : LLVM_BinarySameArgsIntrOpI<"umin">;
 
 class LLVM_CmpIntrOp<string func>
     : LLVM_OneResultIntrOp<func, [0], [0], [Pure, SameTypeOperands]> {
-  let arguments = (ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$a,
-      LLVM_ScalarOrVectorOf<AnySignlessInteger>:$b);
+  let arguments = !con((ins LLVM_ScalarOrVectorOf<AnySignlessInteger>:$a,
+      LLVM_ScalarOrVectorOf<AnySignlessInteger>:$b), baseArgs);
   let results = (outs LLVM_ScalarOrVectorOf<AnySignlessInteger>:$res);
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
                        "functional-type(operands, results)";
 }
 
@@ -249,20 +249,20 @@ def LLVM_TanOp : LLVM_UnaryIntrOpF<"tan">;
 def LLVM_SincosOp : LLVM_TwoResultIntrOp<"sincos", [], [0],
   [Pure], /*requiresFastmath=*/1> {
   let arguments =
-      (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
-      DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
+      !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
+      DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags), baseArgs);
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` "
+      "(`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
   let hasVerifier = 1;
 }
 def LLVM_ModfOp : LLVM_TwoResultIntrOp<"modf", [], [0],
   [Pure], /*requiresFastmath=*/1> {
   let arguments =
-      (ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
-      DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
+      !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyFloat>:$val,
+      DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags), baseArgs);
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` "
+      "(`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
   let hasVerifier = 1;
 }
@@ -415,13 +415,13 @@ def LLVM_MemsetInlineOp : LLVM_ZeroResultIntrOp<"memset.inline", [0, 2],
 let partition = LLVM_GeneralIntrinsicPartition in {
 def LLVM_NoAliasScopeDeclOp
     : LLVM_ZeroResultIntrOp<"experimental.noalias.scope.decl"> {
-  let arguments = (ins LLVM_AliasScopeAttr:$scope);
+  let arguments = !con((ins LLVM_AliasScopeAttr:$scope), baseArgs);
   string llvmBuilder = [{
     // Wrap the scope argument into a list since the LLVM IR intrinsic takes
     // a list containing exactly one scope rather than a scope itself.
     llvm::MDNode* node = moduleTranslation.getOrCreateAliasScopes({$scope});
-    builder.CreateNoAliasScopeDeclaration(node);
-  }];
+    auto *inst = builder.CreateNoAliasScopeDeclaration(node);
+  }] # setStrictfpCode;
   string mlirBuilder = [{
     FailureOr<SmallVector<LLVM::AliasScopeAttr>> scopeAttrs =
       moduleImport.matchAliasScopeAttrs(llvmOperands[0]);
@@ -432,20 +432,22 @@ def LLVM_NoAliasScopeDeclOp
       return success();
     if (scopeAttrs->size() != 1)
       return failure();
-    $_op = LLVM::NoAliasScopeDeclOp::create(
+    auto op = LLVM::NoAliasScopeDeclOp::create(
       $_builder, $_location, (*scopeAttrs)[0]);
+  }] # importStrictfpCode # [{
+    $_op = op;
   }];
-  let assemblyFormat = "$scope attr-dict";
+  let assemblyFormat = "$scope (`strictfp` $strictfp^)? attr-dict";
 }
 
 def LLVM_PtrMaskOp
   : LLVM_OneResultIntrOp<"ptrmask", [], [0, 1],
                           [Pure, AllTypesMatch<["ptr", "res"]>]> {
-  let arguments = (ins LLVM_ScalarOrVectorOf<LLVM_AnyPointer>:$ptr,
-                   LLVM_ScalarOrVectorOf<AnyInteger>:$mask);
+  let arguments = !con((ins LLVM_ScalarOrVectorOf<LLVM_AnyPointer>:$ptr,
+                   LLVM_ScalarOrVectorOf<AnyInteger>:$mask), baseArgs);
   let results = (outs LLVM_ScalarOrVectorOf<LLVM_AnyPointer>:$res);
 
-  let assemblyFormat = "$ptr `,` $mask attr-dict `:` functional-type(operands, results)";
+  let assemblyFormat = "$ptr `,` $mask (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 } // let partition = LLVM_GeneralIntrinsicPartition
 
@@ -457,8 +459,8 @@ let partition = LLVM_MemoryIntrinsicPartition in {
 /// Base operation for lifetime markers.
 class LLVM_LifetimeBaseOp<string opName> : LLVM_ZeroResultIntrOp<opName, [0],
     [DeclareOpInterfaceMethods<PromotableOpInterface>]> {
-  let arguments = (ins LLVM_AnyPointer:$ptr);
-  let assemblyFormat = "$ptr attr-dict `:` qualified(type($ptr))";
+  let arguments = !con((ins LLVM_AnyPointer:$ptr), baseArgs);
+  let assemblyFormat = "$ptr (`strictfp` $strictfp^)? attr-dict `:` qualified(type($ptr))";
 }
 
 def LLVM_LifetimeStartOp : LLVM_LifetimeBaseOp<"lifetime.start">;
@@ -469,9 +471,9 @@ def LLVM_InvariantStartOp : LLVM_OneResultIntrOp<"invariant.start", [], [1],
     /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
     /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
     /*immArgPositions=*/[0], /*immArgAttrNames=*/["size"]> {
-  let arguments = (ins I64Attr:$size, LLVM_AnyPointer:$ptr);
+  let arguments = !con((ins I64Attr:$size, LLVM_AnyPointer:$ptr), baseArgs);
   let results = (outs LLVM_DefaultPointer:$res);
-  let assemblyFormat = "$size `,` $ptr attr-dict `:` qualified(type($ptr))";
+  let assemblyFormat = "$size `,` $ptr (`strictfp` $strictfp^)? attr-dict `:` qualified(type($ptr))";
 }
 
 def LLVM_InvariantEndOp : LLVM_ZeroResultIntrOp<"invariant.end", [2],
@@ -479,10 +481,10 @@ def LLVM_InvariantEndOp : LLVM_ZeroResultIntrOp<"invariant.end", [2],
     /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
     /*requiresArgAndResultAttrs=*/0, /*requiresOpBundles=*/0,
     /*immArgPositions=*/[1], /*immArgAttrNames=*/["size"]> {
-  let arguments = (ins LLVM_DefaultPointer:$start,
+  let arguments = !con((ins LLVM_DefaultPointer:$start,
                        I64Attr:$size,
-                       LLVM_AnyPointer:$ptr);
-  let assemblyFormat = "$start `,` $size `,` $ptr attr-dict `:` "
+                       LLVM_AnyPointer:$ptr), baseArgs);
+  let assemblyFormat = "$start `,` $size `,` $ptr (`strictfp` $strictfp^)? attr-dict `:` "
       "qualified(type($ptr))";
 }
 
@@ -490,9 +492,9 @@ def LLVM_LaunderInvariantGroupOp
     : LLVM_OneResultIntrOp<"launder.invariant.group", [], [0],
         [DeclareOpInterfaceMethods<PromotableOpInterface>,
          SameOperandsAndResultType]> {
-  let arguments = (ins LLVM_AnyPointer:$ptr);
+  let arguments = !con((ins LLVM_AnyPointer:$ptr), baseArgs);
   let results = (outs LLVM_AnyPointer:$res);
-  let assemblyFormat = "$ptr attr-dict `:` qualified(type($ptr))";
+  let assemblyFormat = "$ptr (`strictfp` $strictfp^)? attr-dict `:` qualified(type($ptr))";
 }
 } // let partition = LLVM_MemoryIntrinsicPartition
 
@@ -519,6 +521,8 @@ class LLVM_ConstrainedIntr<string mnem, int numArgs,
                            /*requiresArgAndResultAttrs=*/0,
                            /*immArgPositions=*/[],
                            /*immArgAttrNames=*/[]> {
+  // The translation already marks constrained intrinsic calls `strictfp`.
+  let requiresStrictfp = 0;
   dag regularArgs = !dag(ins, !listsplat(LLVM_Type, numArgs), !foreach(i, !range(numArgs), "arg_" #i));
   dag attrArgs = !con(!cond(!gt(hasRoundingMode, 0) : (ins ValidRoundingModeAttr:$roundingmode),
                             true : (ins)),
@@ -674,6 +678,8 @@ class LLVM_ConstrainedFCmpIntrBase<string mnem>
           DeclareOpInterfaceMethods<FPExceptionBehaviorOpInterface>],
         /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
         /*requiresFastmath=*/1> {
+  // The translation already marks constrained intrinsic calls `strictfp`.
+  let requiresStrictfp = 0;
   let arguments = (ins FCmpPredicate:$predicate,
                        LLVM_Type:$arg_0,
                        LLVM_Type:$arg_1,
@@ -886,7 +892,9 @@ let partition = LLVM_IntegerIntrinsicPartition in {
 class LLVM_ArithWithOverflowOp<string mnem>
     : LLVM_IntrOp<mnem, [0], [], [Pure, SameOperandsElementType], 2>,
       Arguments<(ins LLVM_ScalarOrVectorOf<AnySignlessInteger>,
-                 LLVM_ScalarOrVectorOf<AnySignlessInteger>)>;
+                 LLVM_ScalarOrVectorOf<AnySignlessInteger>)> {
+  let append arguments = baseArgs;
+}
 
 def LLVM_SAddWithOverflowOp : LLVM_ArithWithOverflowOp<"sadd.with.overflow">;
 def LLVM_UAddWithOverflowOp : LLVM_ArithWithOverflowOp<"uadd.with.overflow">;
@@ -913,8 +921,8 @@ def LLVM_USHLSat : LLVM_BinarySameArgsIntrOpI<"ushl.sat">;
 
 let partition = LLVM_GeneralIntrinsicPartition in {
 def LLVM_FakeUseOp : LLVM_ZeroResultIntrOp<"fake.use"> {
-  let arguments = (ins Variadic<LLVM_Type>:$args);
-  let assemblyFormat = "$args attr-dict `:` type($args)";
+  let arguments = !con((ins Variadic<LLVM_Type>:$args), baseArgs);
+  let assemblyFormat = "$args (`strictfp` $strictfp^)? attr-dict `:` type($args)";
 }
 
 def LLVM_AssumeOp
@@ -930,7 +938,7 @@ def LLVM_AssumeOp
     $cond
     ( custom<OpBundles>($op_bundle_operands, type($op_bundle_operands),
                         $op_bundle_tags)^ )?
-    `:` type($cond) attr-dict
+    `:` type($cond) (`strictfp` $strictfp^)? attr-dict
   }];
 
   let builders = [
@@ -947,22 +955,22 @@ def LLVM_AssumeOp
 
 def LLVM_SSACopyOp : LLVM_OneResultIntrOp<"ssa.copy", [], [0],
                                             [Pure, SameOperandsAndResultType]> {
-  let arguments = (ins AnyType:$operand);
+  let arguments = !con((ins AnyType:$operand), baseArgs);
 
-  let assemblyFormat = "$operand attr-dict `:` type($operand)";
+  let assemblyFormat = "$operand (`strictfp` $strictfp^)? attr-dict `:` type($operand)";
 }
 
 def LLVM_IsConstantOp : LLVM_IntrOp<"is.constant", [], [0], [Pure], 1> {
-  let arguments = (ins LLVM_Type:$val);
+  let arguments = !con((ins LLVM_Type:$val), baseArgs);
   let results = (outs I1:$res);
 }
 
 def LLVM_ExpectOp
   : LLVM_OneResultIntrOp<"expect", [], [0],
                          [Pure, SameOperandsAndResultType]> {
-  let arguments = (ins AnySignlessInteger:$val,
-                       AnySignlessInteger:$expected);
-  let assemblyFormat = "$val `,` $expected attr-dict `:` type($val)";
+  let arguments = !con((ins AnySignlessInteger:$val,
+                       AnySignlessInteger:$expected), baseArgs);
+  let assemblyFormat = "$val `,` $expected (`strictfp` $strictfp^)? attr-dict `:` type($val)";
 }
 
 def LLVM_ExpectWithProbabilityOp
@@ -971,15 +979,15 @@ def LLVM_ExpectWithProbabilityOp
                          /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
                          /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
                          /*immArgPositions=*/[2], /*immArgAttrNames=*/["prob"]> {
-  let arguments = (ins AnySignlessInteger:$val,
+  let arguments = !con((ins AnySignlessInteger:$val,
                        AnySignlessInteger:$expected,
-                       F64Attr:$prob);
-  let assemblyFormat = "$val `,` $expected `,` $prob attr-dict `:` type($val)";
+                       F64Attr:$prob), baseArgs);
+  let assemblyFormat = "$val `,` $expected `,` $prob (`strictfp` $strictfp^)? attr-dict `:` type($val)";
 }
 
 def LLVM_ThreadlocalAddressOp : LLVM_OneResultIntrOp<"threadlocal.address", [],
                                 [0], [Pure]> {
-  let arguments = (ins LLVM_AnyPointer:$global);
+  let arguments = !con((ins LLVM_AnyPointer:$global), baseArgs);
 }
 } // let partition = LLVM_GeneralIntrinsicPartition
 
@@ -989,112 +997,112 @@ def LLVM_ThreadlocalAddressOp : LLVM_OneResultIntrOp<"threadlocal.address", [],
 
 let partition = LLVM_CoroIntrinsicPartition in {
 def LLVM_CoroIdOp : LLVM_IntrOp<"coro.id", [], [], [TokenProducerTrait], 1> {
-  let arguments = (ins I32:$align,
+  let arguments = !con((ins I32:$align,
                        LLVM_AnyPointer:$promise,
                        LLVM_AnyPointer:$coroaddr,
-                       LLVM_AnyPointer:$fnaddrs);
+                       LLVM_AnyPointer:$fnaddrs), baseArgs);
   let assemblyFormat = "$align `,` $promise `,` $coroaddr `,` $fnaddrs"
-    " attr-dict `:` functional-type(operands, results)";
+    " (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroBeginOp
     : LLVM_IntrOp<"coro.begin", [], [], [], 1> {
-  let arguments = (ins Token:$token,
-                       LLVM_AnyPointer:$mem);
-  let assemblyFormat = "$token `,` $mem attr-dict `:` functional-type(operands, results)";
+  let arguments = !con((ins Token:$token,
+                       LLVM_AnyPointer:$mem), baseArgs);
+  let assemblyFormat = "$token `,` $mem (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroAllocOp
     : LLVM_IntrOp<"coro.alloc", [], [], [], 1> {
-  let arguments = (ins Token:$id);
-  let assemblyFormat = "$id attr-dict `:` functional-type(operands, results)";
+  let arguments = !con((ins Token:$id), baseArgs);
+  let assemblyFormat = "$id (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroSizeOp : LLVM_IntrOp<"coro.size", [0], [], [], 1> {
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroAlignOp : LLVM_IntrOp<"coro.align", [0], [], [], 1> {
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroSaveOp
     : LLVM_IntrOp<"coro.save", [], [], [TokenProducerTrait], 1> {
-  let arguments = (ins LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$handle attr-dict `:` functional-type(operands, results)";
+  let arguments = !con((ins LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$handle (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroSuspendOp
     : LLVM_IntrOp<"coro.suspend", [], [], [], 1> {
-  let arguments = (ins Token:$save,
-                       I1:$final);
-  let assemblyFormat = "$save `,` $final attr-dict `:` type($res)";
+  let arguments = !con((ins Token:$save,
+                       I1:$final), baseArgs);
+  let assemblyFormat = "$save `,` $final (`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroEndOp
     : LLVM_IntrOp<"coro.end", [], [], [], 1> {
-  let arguments = (ins LLVM_AnyPointer:$handle,
+  let arguments = !con((ins LLVM_AnyPointer:$handle,
                        I1:$unwind,
-                       Token:$retvals);
-  let assemblyFormat = "$handle `,` $unwind `,` $retvals attr-dict `:` functional-type(operands, results)";
+                       Token:$retvals), baseArgs);
+  let assemblyFormat = "$handle `,` $unwind `,` $retvals (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroFreeOp
     : LLVM_IntrOp<"coro.free", [], [], [], 1> {
-  let arguments = (ins Token:$id,
-                       LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$id `,` $handle attr-dict `:` functional-type(operands, results)";
+  let arguments = !con((ins Token:$id,
+                       LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$id `,` $handle (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroResumeOp : LLVM_IntrOp<"coro.resume", [], [], [], 0> {
-  let arguments = (ins LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$handle attr-dict `:` qualified(type($handle))";
+  let arguments = !con((ins LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$handle (`strictfp` $strictfp^)? attr-dict `:` qualified(type($handle))";
 }
 
 def LLVM_CoroPromiseOp : LLVM_IntrOp<"coro.promise", [], [], [], 1> {
-  let arguments = (ins LLVM_AnyPointer:$handle,
+  let arguments = !con((ins LLVM_AnyPointer:$handle,
                        I32:$align,
-                       I1:$from);
+                       I1:$from), baseArgs);
   let results = (outs LLVM_AnyPointer:$res);
-  let assemblyFormat = "$handle `,` $align `,` $from attr-dict `:` functional-type(operands, results)";
+  let assemblyFormat = "$handle `,` $align `,` $from (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroFrameOp : LLVM_IntrOp<"coro.frame", [], [], [], 1> {
   let results = (outs LLVM_AnyPointer:$res);
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroNoopOp : LLVM_IntrOp<"coro.noop", [], [], [], 1> {
   let results = (outs LLVM_AnyPointer:$res);
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroDestroyOp : LLVM_IntrOp<"coro.destroy", [], [], [], 0> {
-  let arguments = (ins LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$handle attr-dict `:` qualified(type($handle))";
+  let arguments = !con((ins LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$handle (`strictfp` $strictfp^)? attr-dict `:` qualified(type($handle))";
 }
 
 def LLVM_CoroDoneOp : LLVM_IntrOp<"coro.done", [], [], [], 1> {
-  let arguments = (ins LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$handle attr-dict `:` functional-type(operands, results)";
+  let arguments = !con((ins LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$handle (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 def LLVM_CoroIsInRampOp : LLVM_IntrOp<"coro.is_in_ramp", [], [], [], 1> {
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 def LLVM_CoroDeadOp : LLVM_IntrOp<"coro.dead", [], [], [], 0> {
-  let arguments = (ins LLVM_AnyPointer:$handle);
-  let assemblyFormat = "$handle attr-dict `:` qualified(type($handle))";
+  let arguments = !con((ins LLVM_AnyPointer:$handle), baseArgs);
+  let assemblyFormat = "$handle (`strictfp` $strictfp^)? attr-dict `:` qualified(type($handle))";
 }
 
 def LLVM_CoroAwaitSuspendVoidOp
     : LLVM_IntrOp<"coro.await.suspend.void", [], [], [], 0> {
-  let arguments = (ins LLVM_AnyPointer:$awaiter,
+  let arguments = !con((ins LLVM_AnyPointer:$awaiter,
                        LLVM_AnyPointer:$frame,
-                       LLVM_AnyPointer:$wrapper);
+                       LLVM_AnyPointer:$wrapper), baseArgs);
   let assemblyFormat = [{
-    $awaiter `,` $frame `,` $wrapper attr-dict `:`
+    $awaiter `,` $frame `,` $wrapper (`strictfp` $strictfp^)? attr-dict `:`
       qualified(type($awaiter)) `,` qualified(type($frame)) `,`
       qualified(type($wrapper))
   }];
@@ -1102,22 +1110,22 @@ def LLVM_CoroAwaitSuspendVoidOp
 
 def LLVM_CoroAwaitSuspendBoolOp
     : LLVM_IntrOp<"coro.await.suspend.bool", [], [], [], 1> {
-  let arguments = (ins LLVM_AnyPointer:$awaiter,
+  let arguments = !con((ins LLVM_AnyPointer:$awaiter,
                        LLVM_AnyPointer:$frame,
-                       LLVM_AnyPointer:$wrapper);
+                       LLVM_AnyPointer:$wrapper), baseArgs);
   let assemblyFormat = [{
-    $awaiter `,` $frame `,` $wrapper attr-dict `:`
+    $awaiter `,` $frame `,` $wrapper (`strictfp` $strictfp^)? attr-dict `:`
       functional-type(operands, results)
   }];
 }
 
 def LLVM_CoroAwaitSuspendHandleOp
     : LLVM_IntrOp<"coro.await.suspend.handle", [], [], [], 0> {
-  let arguments = (ins LLVM_AnyPointer:$awaiter,
+  let arguments = !con((ins LLVM_AnyPointer:$awaiter,
                        LLVM_AnyPointer:$frame,
-                       LLVM_AnyPointer:$wrapper);
+                       LLVM_AnyPointer:$wrapper), baseArgs);
   let assemblyFormat = [{
-    $awaiter `,` $frame `,` $wrapper attr-dict `:`
+    $awaiter `,` $frame `,` $wrapper (`strictfp` $strictfp^)? attr-dict `:`
       qualified(type($awaiter)) `,` qualified(type($frame)) `,`
       qualified(type($wrapper))
   }];
@@ -1131,6 +1139,8 @@ def LLVM_CoroAwaitSuspendHandleOp
 let partition = LLVM_DebugIntrinsicPartition in {
 class LLVM_DbgIntrOp<string name, string argName, list<Trait> traits = []>
     : LLVM_IntrOp<name, [], [], traits, 0> {
+  // Debug intrinsics translate to debug records, not calls.
+  let requiresStrictfp = 0;
   let mlirBuilder = [{
     // Add debug intrindic to the list of intrinsics that need to be converted once the
     // full function was converted.
@@ -1199,6 +1209,8 @@ def LLVM_DbgValueOp : LLVM_DbgIntrOp<"dbg.value", "value",
 }
 
 def LLVM_DbgLabelOp : LLVM_IntrOp<"dbg.label", [], [], [], 0> {
+  // Debug intrinsics translate to debug records, not calls.
+  let requiresStrictfp = 0;
   let summary = "Relates the program to a debug information label.";
   let arguments = (ins LLVM_DILabelAttr:$label);
   let llvmBuilder = [{
@@ -1233,19 +1245,22 @@ def LLVM_DbgLabelOp : LLVM_IntrOp<"dbg.label", [], [], [], 0> {
 let partition = LLVM_VarArgPartition in {
 def LLVM_VaStartOp : LLVM_ZeroResultIntrOp<"vastart", [0]>,
                      Arguments<(ins LLVM_AnyPointer:$arg_list)> {
-  let assemblyFormat = "$arg_list attr-dict `:` qualified(type($arg_list))";
+  let append arguments = baseArgs;
+  let assemblyFormat = "$arg_list (`strictfp` $strictfp^)? attr-dict `:` qualified(type($arg_list))";
   let summary = "Initializes `arg_list` for subsequent variadic argument extractions.";
 }
 
 def LLVM_VaCopyOp : LLVM_ZeroResultIntrOp<"vacopy", [0]>,
                     Arguments<(ins LLVM_AnyPointer:$dest_list, LLVM_AnyPointer:$src_list)> {
-  let assemblyFormat = "$src_list `to` $dest_list attr-dict `:` type(operands)";
+  let append arguments = baseArgs;
+  let assemblyFormat = "$src_list `to` $dest_list (`strictfp` $strictfp^)? attr-dict `:` type(operands)";
   let summary = "Copies the current argument position from `src_list` to `dest_list`.";
 }
 
 def LLVM_VaEndOp : LLVM_ZeroResultIntrOp<"vaend", [0]>,
                    Arguments<(ins LLVM_AnyPointer:$arg_list)> {
-  let assemblyFormat = "$arg_list attr-dict `:` qualified(type($arg_list))";
+  let append arguments = baseArgs;
+  let assemblyFormat = "$arg_list (`strictfp` $strictfp^)? attr-dict `:` qualified(type($arg_list))";
   let summary = "Destroys `arg_list`, which has been initialized by `intr.vastart` or `intr.vacopy`.";
 }
 } // let partition = LLVM_VarArgPartition
@@ -1256,8 +1271,8 @@ def LLVM_VaEndOp : LLVM_ZeroResultIntrOp<"vaend", [0]>,
 
 def LLVM_EhTypeidForOp : LLVM_OneResultIntrOp<"eh.typeid.for", [], [0]> {
     let partition = LLVM_GeneralIntrinsicPartition;
-    let arguments = (ins LLVM_AnyPointer:$type_info);
-    let assemblyFormat = "$type_info attr-dict `:` functional-type(operands, results)";
+    let arguments = !con((ins LLVM_AnyPointer:$type_info), baseArgs);
+    let assemblyFormat = "$type_info (`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 //
@@ -1266,12 +1281,12 @@ def LLVM_EhTypeidForOp : LLVM_OneResultIntrOp<"eh.typeid.for", [], [0]> {
 
 let partition = LLVM_CodeGenIntrinsicPartition in {
 def LLVM_StackSaveOp : LLVM_OneResultIntrOp<"stacksave", [0]> {
-  let assemblyFormat = "attr-dict `:` qualified(type($res))";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` qualified(type($res))";
 }
 
 def LLVM_StackRestoreOp : LLVM_ZeroResultIntrOp<"stackrestore", [0]> {
-  let arguments = (ins LLVM_AnyPointer:$ptr);
-  let assemblyFormat = "$ptr attr-dict `:` qualified(type($ptr))";
+  let arguments = !con((ins LLVM_AnyPointer:$ptr), baseArgs);
+  let assemblyFormat = "$ptr (`strictfp` $strictfp^)? attr-dict `:` qualified(type($ptr))";
 }
 } // let partition = LLVM_CodeGenIntrinsicPartition
 
@@ -1293,16 +1308,16 @@ class LLVM_VecReductionF<string mnem>
     : LLVM_VecReductionBase<mnem, AnyFloat, /*requiresFastmath=*/1> {
   dag fmfArg = (
     ins DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags);
-  let arguments = !con(commonArgs, fmfArg);
+  let arguments = !con(commonArgs, fmfArg, baseArgs);
 
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` "
+      "(`strictfp` $strictfp^)? attr-dict `:` "
       "functional-type(operands, results)";
 }
 
 class LLVM_VecReductionI<string mnem>
     : LLVM_VecReductionBase<mnem, AnySignlessInteger> {
-      let arguments = commonArgs;
+      let arguments = !con(commonArgs, baseArgs);
 }
 
 // LLVM vector reduction over a single vector, with an initial value,
@@ -1318,8 +1333,9 @@ class LLVM_VecReductionAccBase<string mnem, Type element>
       Arguments<(ins element:$start_value,
                      LLVM_VectorOf<element>:$input,
                      DefaultValuedAttr<LLVM_FastmathFlagsAttr, "{}">:$fastmathFlags)> {
+  let append arguments = baseArgs;
   let assemblyFormat = "`(` operands `)` (`fastmath` `` $fastmathFlags^)? "
-      "attr-dict `:` functional-type(operands, results)";
+      "(`strictfp` $strictfp^)? attr-dict `:` functional-type(operands, results)";
 }
 
 class LLVM_VecReductionAccF<string mnem>
@@ -1357,13 +1373,13 @@ def LLVM_vector_reduce_fmul : LLVM_VecReductionAccF<"fmul">;
 /// columns    - Number of columns in matrix (must be a constant)
 /// stride     - Space between columns
 def LLVM_MatrixColumnMajorLoadOp : LLVM_OneResultIntrOp<"matrix.column.major.load"> {
-  let arguments = (ins LLVM_AnyPointer:$data, AnySignlessInteger:$stride, I1Attr:$isVolatile,
-                   I32Attr:$rows, I32Attr:$columns);
+  let arguments = !con((ins LLVM_AnyPointer:$data, AnySignlessInteger:$stride, I1Attr:$isVolatile,
+                   I32Attr:$rows, I32Attr:$columns), baseArgs);
   let results = (outs LLVM_AnyVector:$res);
   let builders = [LLVM_OneResultOpBuilder];
   let assemblyFormat = "$data `,` `<` `stride` `=` $stride `>` `,` "
     "`is_volatile` `=` $isVolatile `,` `rows` `=` $rows `,` "
-    "`columns` `=` $columns attr-dict `:` type($res) `from` "
+    "`columns` `=` $columns (`strictfp` $strictfp^)? attr-dict `:` type($res) `from` "
     "qualified(type($data)) `stride` type($stride)";
 
   string llvmBuilder = [{
@@ -1372,14 +1388,17 @@ def LLVM_MatrixColumnMajorLoadOp : LLVM_OneResultIntrOp<"matrix.column.major.loa
     llvm::Type *ElemTy = moduleTranslation.convertType(
         op.getType().getElementType());
     llvm::Align align = dl.getABITypeAlign(ElemTy);
-    $res = mb.CreateColumnMajorLoad(
+    auto *inst = mb.CreateColumnMajorLoad(
       ElemTy, $data, align, $stride, $isVolatile, $rows,
       $columns);
-  }];
+    $res = inst;
+  }] # setStrictfpCode;
   string mlirBuilder = [{
-    $res = LLVM::MatrixColumnMajorLoadOp::create($_builder,
+    auto op = LLVM::MatrixColumnMajorLoadOp::create($_builder,
       $_location, $_resultType, $data, $stride,
       $_int_attr($isVolatile), $_int_attr($rows), $_int_attr($columns));
+  }] # importStrictfpCode # [{
+    $res = op;
   }];
 }
 
@@ -1392,13 +1411,13 @@ def LLVM_MatrixColumnMajorLoadOp : LLVM_OneResultIntrOp<"matrix.column.major.loa
 /// columns    - Number of columns in matrix (must be a constant)
 /// stride     - Space between columns
 def LLVM_MatrixColumnMajorStoreOp : LLVM_ZeroResultIntrOp<"matrix.column.major.store"> {
-  let arguments = (ins LLVM_AnyVector:$matrix, LLVM_AnyPointer:$data,
+  let arguments = !con((ins LLVM_AnyVector:$matrix, LLVM_AnyPointer:$data,
                    AnySignlessInteger:$stride, I1Attr:$isVolatile, I32Attr:$rows,
-                   I32Attr:$columns);
+                   I32Attr:$columns), baseArgs);
   let builders = [LLVM_VoidResultTypeOpBuilder, LLVM_ZeroResultOpBuilder];
   let assemblyFormat = "$matrix `,` $data `,` `<` `stride` `=` $stride `>` `,` "
     "`is_volatile` `=` $isVolatile `,` `rows` `=` $rows `,` "
-    "`columns` `=` $columns attr-dict `:` type($matrix) `to` "
+    "`columns` `=` $columns (`strictfp` $strictfp^)? attr-dict `:` type($matrix) `to` "
     "qualified(type($data)) `stride` type($stride)";
 
   string llvmBuilder = [{
@@ -1407,60 +1426,68 @@ def LLVM_MatrixColumnMajorStoreOp : LLVM_ZeroResultIntrOp<"matrix.column.major.s
     Type elementType = op.getMatrix().getType().getElementType();
     llvm::Align align = dl.getABITypeAlign(
       moduleTranslation.convertType(elementType));
-    mb.CreateColumnMajorStore(
+    auto *inst = mb.CreateColumnMajorStore(
       $matrix, $data, align, $stride, $isVolatile,
       $rows, $columns);
-  }];
+  }] # setStrictfpCode;
   string mlirBuilder = [{
-    $_op = LLVM::MatrixColumnMajorStoreOp::create($_builder,
+    auto op = LLVM::MatrixColumnMajorStoreOp::create($_builder,
       $_location, $matrix, $data, $stride,
       $_int_attr($isVolatile), $_int_attr($rows), $_int_attr($columns));
+  }] # importStrictfpCode # [{
+    $_op = op;
   }];
 }
 
 /// Create a llvm.matrix.multiply call, multiplying 2-D matrices LHS and RHS, as
 /// specified in the LLVM MatrixBuilder.
 def LLVM_MatrixMultiplyOp : LLVM_OneResultIntrOp<"matrix.multiply"> {
-  let arguments = (ins LLVM_AnyVector:$lhs, LLVM_AnyVector:$rhs, I32Attr:$lhs_rows,
-                   I32Attr:$lhs_columns, I32Attr:$rhs_columns);
+  let arguments = !con((ins LLVM_AnyVector:$lhs, LLVM_AnyVector:$rhs, I32Attr:$lhs_rows,
+                   I32Attr:$lhs_columns, I32Attr:$rhs_columns), baseArgs);
   let results = (outs LLVM_AnyVector:$res);
   let builders = [LLVM_OneResultOpBuilder];
   let assemblyFormat = "$lhs `,` $rhs `,` "
     "`lhs_rows` `=` $lhs_rows `,` `lhs_columns` `=` $lhs_columns `,` "
-    "`rhs_columns` `=` $rhs_columns attr-dict "
+    "`rhs_columns` `=` $rhs_columns (`strictfp` $strictfp^)? attr-dict "
     "`:` `(` type($lhs) `,` type($rhs) `)` `->` type($res)";
 
   string llvmBuilder = [{
     llvm::MatrixBuilder mb(builder);
-    $res = mb.CreateMatrixMultiply(
+    auto *inst = mb.CreateMatrixMultiply(
       $lhs, $rhs, $lhs_rows, $lhs_columns,
       $rhs_columns);
-  }];
+    $res = inst;
+  }] # setStrictfpCode;
   string mlirBuilder = [{
-    $res = LLVM::MatrixMultiplyOp::create($_builder,
+    auto op = LLVM::MatrixMultiplyOp::create($_builder,
       $_location, $_resultType, $lhs, $rhs,
       $_int_attr($lhs_rows), $_int_attr($lhs_columns), $_int_attr($rhs_columns));
+  }] # importStrictfpCode # [{
+    $res = op;
   }];
 }
 
 /// Create a llvm.matrix.transpose call, transposing a `rows` x `columns` 2-D
 /// `matrix`, as specified in the LLVM MatrixBuilder.
 def LLVM_MatrixTransposeOp : LLVM_OneResultIntrOp<"matrix.transpose"> {
-  let arguments = (ins LLVM_AnyVector:$matrix, I32Attr:$rows, I32Attr:$columns);
+  let arguments = !con((ins LLVM_AnyVector:$matrix, I32Attr:$rows, I32Attr:$columns), baseArgs);
   let results = (outs LLVM_AnyVector:$res);
   let builders = [LLVM_OneResultOpBuilder];
   let assemblyFormat = "$matrix `,` `rows` `=` $rows `,` `columns` `=` $columns "
-    "attr-dict `:` type($matrix) `into` type($res)";
+    "(`strictfp` $strictfp^)? attr-dict `:` type($matrix) `into` type($res)";
 
   string llvmBuilder = [{
     llvm::MatrixBuilder mb(builder);
-    $res = mb.CreateMatrixTranspose(
+    auto *inst = mb.CreateMatrixTranspose(
       $matrix, $rows, $columns);
-  }];
+    $res = inst;
+  }] # setStrictfpCode;
   string mlirBuilder = [{
-    $res = LLVM::MatrixTransposeOp::create($_builder,
+    auto op = LLVM::MatrixTransposeOp::create($_builder,
       $_location, $_resultType, $matrix,
       $_int_attr($rows), $_int_attr($columns));
+  }] # importStrictfpCode # [{
+    $res = op;
   }];
 }
 
@@ -1471,8 +1498,8 @@ def LLVM_MatrixTransposeOp : LLVM_OneResultIntrOp<"matrix.transpose"> {
 /// Create a llvm.get.active.lane.mask to set a mask up to a given position.
 def LLVM_GetActiveLaneMaskOp
     : LLVM_OneResultIntrOp<"get.active.lane.mask", [0], [0], [Pure]> {
-  let arguments = (ins AnySignlessInteger:$base, AnySignlessInteger:$n);
-  let assemblyFormat = "$base `,` $n attr-dict `:` "
+  let arguments = !con((ins AnySignlessInteger:$base, AnySignlessInteger:$n), baseArgs);
+  let assemblyFormat = "$base `,` $n (`strictfp` $strictfp^)? attr-dict `:` "
     "type($base) `,` type($n) `to` type($res)";
 }
 
@@ -1494,7 +1521,8 @@ def LLVM_MaskedLoadOp
             $_builder.getI64IntegerAttr(alignment),
             nontemporal ? $_builder.getUnitAttr() : nullptr,
             /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr,
+            /*strictfp=*/nullptr);
     }]>
   ];
   let assemblyFormat =
@@ -1516,20 +1544,23 @@ def LLVM_MaskedLoadOp
     $res = inst;
   }] # setNonTemporalMetadataCode
      # setAccessGroupsMetadataCode
-     # setAliasAnalysisMetadataCode;
+     # setAliasAnalysisMetadataCode
+     # setStrictfpCode;
   string mlirBuilder = [{
     auto *intrinInst = dyn_cast<llvm::IntrinsicInst>(inst);
     bool nontemporal = intrinInst->hasMetadata(llvm::LLVMContext::MD_nontemporal);
     llvm::MaybeAlign alignment = intrinInst->getParamAlign(0);
-    $res = LLVM::MaskedLoadOp::create($_builder, $_location,
+    auto op = LLVM::MaskedLoadOp::create($_builder, $_location,
       $_resultType, $data, $mask, $pass_thru,
       alignment ? $_builder.getI64IntegerAttr(alignment->value())
                 : ::mlir::IntegerAttr(),
       nontemporal ? $_builder.getUnitAttr() : nullptr,
       /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr, /*strictfp=*/nullptr);
+  }] # importStrictfpCode # [{
+    $res = op;
   }];
-  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1];
+  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1, -1];
 }
 
 /// Create a call to Masked Store intrinsic.
@@ -1549,7 +1580,8 @@ def LLVM_MaskedStoreOp
             $_builder.getI64IntegerAttr(alignment),
             nontemporal ? $_builder.getUnitAttr() : nullptr,
             /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr,
+            /*strictfp=*/nullptr);
     }]>
   ];
   let assemblyFormat = "`(` $value `,` $data `,` $mask `)` "
@@ -1568,20 +1600,23 @@ def LLVM_MaskedStoreOp
       inst->removeParamAttr(1, llvm::Attribute::Alignment);
   }] # setNonTemporalMetadataCode
      # setAccessGroupsMetadataCode
-     # setAliasAnalysisMetadataCode;
+     # setAliasAnalysisMetadataCode
+     # setStrictfpCode;
   string mlirBuilder = [{
     auto *intrinInst = dyn_cast<llvm::IntrinsicInst>(inst);
     llvm::MaybeAlign alignment = intrinInst->getParamAlign(1);
     bool nontemporal = intrinInst->hasMetadata(llvm::LLVMContext::MD_nontemporal);
-    $_op = LLVM::MaskedStoreOp::create($_builder, $_location,
+    auto op = LLVM::MaskedStoreOp::create($_builder, $_location,
       $value, $data, $mask,
       alignment ? $_builder.getI64IntegerAttr(alignment->value())
                 : ::mlir::IntegerAttr(),
       nontemporal ? $_builder.getUnitAttr() : nullptr,
       /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr, /*strictfp=*/nullptr);
+  }] # importStrictfpCode # [{
+    $_op = op;
   }];
-  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1];
+  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1, -1];
 }
 
 /// Create a call to Masked Gather intrinsic.
@@ -1601,7 +1636,8 @@ def LLVM_masked_gather
       build($_builder, $_state, res, ptrs, mask, pass_thru,
             $_builder.getI64IntegerAttr(alignment),
             /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr,
+            /*strictfp=*/nullptr);
     }]>
   ];
   let assemblyFormat =
@@ -1622,18 +1658,21 @@ def LLVM_masked_gather
       inst->removeParamAttr(0, llvm::Attribute::Alignment);
     $res = inst;
   }] # setAccessGroupsMetadataCode
-     # setAliasAnalysisMetadataCode;
+     # setAliasAnalysisMetadataCode
+     # setStrictfpCode;
   string mlirBuilder = [{
     auto *intrinInst = dyn_cast<llvm::IntrinsicInst>(inst);
     llvm::MaybeAlign alignment = intrinInst->getParamAlign(0);
-    $res = LLVM::masked_gather::create($_builder, $_location,
+    auto op = LLVM::masked_gather::create($_builder, $_location,
       $_resultType, $ptrs, $mask, $pass_thru,
       alignment ? $_builder.getI64IntegerAttr(alignment->value())
                 : ::mlir::IntegerAttr(),
       /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr, /*strictfp=*/nullptr);
+  }] # importStrictfpCode # [{
+    $res = op;
   }];
-  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1];
+  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1];
 
   let hasVerifier = 1;
 }
@@ -1653,7 +1692,8 @@ def LLVM_masked_scatter
       build($_builder, $_state, value, ptrs, mask,
             $_builder.getI64IntegerAttr(alignment),
             /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+            /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr,
+            /*strictfp=*/nullptr);
     }]>
   ];
   let assemblyFormat = "`(` $value `,` $ptrs `,` $mask `)` "
@@ -1670,18 +1710,21 @@ def LLVM_masked_scatter
     if (!$alignment)
       inst->removeParamAttr(1, llvm::Attribute::Alignment);
   }] # setAccessGroupsMetadataCode
-     # setAliasAnalysisMetadataCode;
+     # setAliasAnalysisMetadataCode
+     # setStrictfpCode;
   string mlirBuilder = [{
     auto *intrinInst = dyn_cast<llvm::IntrinsicInst>(inst);
     llvm::MaybeAlign alignment = intrinInst->getParamAlign(1);
-    $_op = LLVM::masked_scatter::create($_builder, $_location,
+    auto op = LLVM::masked_scatter::create($_builder, $_location,
       $value, $ptrs, $mask,
       alignment ? $_builder.getI64IntegerAttr(alignment->value())
                 : ::mlir::IntegerAttr(),
       /*access_groups=*/nullptr, /*alias_scopes=*/nullptr,
-      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr);
+      /*noalias_scopes=*/nullptr, /*tbaa=*/nullptr, /*strictfp=*/nullptr);
+  }] # importStrictfpCode # [{
+    $_op = op;
   }];
-  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1];
+  list<int> llvmArgIndices = [0, 1, 2, -1, -1, -1, -1, -1, -1];
 
   let hasVerifier = 1;
 }
@@ -1729,22 +1772,22 @@ let partition = LLVM_GeneralIntrinsicPartition in {
 def LLVM_VarAnnotation
     : LLVM_ZeroResultIntrOp<"var.annotation", [0, 1],
         [AllTypesMatch<["annotation", "fileName", "attr"]>]> {
-  let arguments = (ins LLVM_AnyPointer:$val,
+  let arguments = !con((ins LLVM_AnyPointer:$val,
                        LLVM_AnyPointer:$annotation,
                        LLVM_AnyPointer:$fileName,
                        I32:$line,
-                       LLVM_AnyPointer:$attr);
+                       LLVM_AnyPointer:$attr), baseArgs);
 }
 
 def LLVM_PtrAnnotation
     : LLVM_OneResultIntrOp<"ptr.annotation", [0], [2],
         [AllTypesMatch<["res", "ptr"]>,
          AllTypesMatch<["annotation", "fileName", "attr"]>]> {
-  let arguments = (ins LLVM_AnyPointer:$ptr,
+  let arguments = !con((ins LLVM_AnyPointer:$ptr,
                        LLVM_AnyPointer:$annotation,
                        LLVM_AnyPointer:$fileName,
                        I32:$line,
-                       LLVM_AnyPointer:$attr);
+                       LLVM_AnyPointer:$attr), baseArgs);
   let results = (outs LLVM_AnyPointer:$res);
 }
 
@@ -1752,10 +1795,10 @@ def LLVM_Annotation
     : LLVM_OneResultIntrOp<"annotation", [0], [2],
         [AllTypesMatch<["res", "integer"]>,
          AllTypesMatch<["annotation", "fileName"]>]> {
-  let arguments = (ins AnySignlessInteger:$integer,
+  let arguments = !con((ins AnySignlessInteger:$integer,
                        LLVM_AnyPointer:$annotation,
                        LLVM_AnyPointer:$fileName,
-                       I32:$line);
+                       I32:$line), baseArgs);
   let results = (outs AnySignlessInteger:$res);
 }
 
@@ -1764,11 +1807,11 @@ def LLVM_Annotation
 //
 
 def LLVM_Trap : LLVM_ZeroResultIntrOp<"trap"> {
-  let assemblyFormat = "attr-dict";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict";
 }
 
 def LLVM_DebugTrap : LLVM_ZeroResultIntrOp<"debugtrap"> {
-  let assemblyFormat = "attr-dict";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict";
 }
 
 def LLVM_UBSanTrap : LLVM_ZeroResultIntrOp<"ubsantrap",
@@ -1776,9 +1819,9 @@ def LLVM_UBSanTrap : LLVM_ZeroResultIntrOp<"ubsantrap",
   /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
   /*requiresArgAndResultAttrs=*/0, /*requiresOpBundles=*/0,
   /*immArgPositions=*/[0], /*immArgAttrNames=*/["failureKind"]> {
-  let arguments = (ins I8Attr:$failureKind);
+  let arguments = !con((ins I8Attr:$failureKind), baseArgs);
 
-  let assemblyFormat = "`failureKind` `=` $failureKind attr-dict";
+  let assemblyFormat = "`failureKind` `=` $failureKind (`strictfp` $strictfp^)? attr-dict";
 }
 } // let partition = LLVM_GeneralIntrinsicPartition
 
@@ -1795,9 +1838,9 @@ let partition = LLVM_VectorIntrinsicPartition in {
 /// Create a call to stepvector intrinsic.
 def LLVM_StepVectorOp
     : LLVM_IntrOp<"stepvector", [0], [], [Pure], 1> {
-  let arguments = (ins);
+  let arguments = !con((ins), baseArgs);
   let results = (outs LLVM_VectorOf<AnySignlessInteger>:$res);
-  let assemblyFormat = "attr-dict `:` type($res)";
+  let assemblyFormat = "(`strictfp` $strictfp^)? attr-dict `:` type($res)";
 }
 
 /// Create a call to vector.insert intrinsic
@@ -1815,10 +1858,10 @@ def LLVM_vector_insert
                   /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
                   /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
                   /*immArgPositions=*/[2], /*immArgAttrNames=*/["pos"]> {
-  let arguments = (ins LLVM_AnyVector:$dstvec, LLVM_AnyVector:$srcvec,
-                       I64Attr:$pos);
+  let arguments = !con((ins LLVM_AnyVector:$dstvec, LLVM_AnyVector:$srcvec,
+                       I64Attr:$pos), baseArgs);
   let results = (outs LLVM_AnyVector:$res);
-  let assemblyFormat = "$srcvec `,` $dstvec `[` $pos `]` attr-dict `:` "
+  let assemblyFormat = "$srcvec `,` $dstvec `[` $pos `]` (`strictfp` $strictfp^)? attr-dict `:` "
     "type($srcvec) `into` type($res)";
   let extraClassDeclaration = [{
     /// Returns the vector bit width. For scalable vectors, the dimension is the
@@ -1857,9 +1900,9 @@ def LLVM_vector_extract
                   /*requiresAccessGroup=*/0, /*requiresAliasAnalysis=*/0,
                   /*requiresFastmath=*/0, /*requiresArgAndResultAttrs=*/0,
                   /*immArgPositions=*/[1], /*immArgAttrNames=*/["pos"]> {
-  let arguments = (ins LLVM_AnyVector:$srcvec, I64Attr:$pos);
+  let arguments = !con((ins LLVM_AnyVector:$srcvec, I64Attr:$pos), baseArgs);
   let results = (outs LLVM_AnyVector:$res);
-  let assemblyFormat = "$srcvec `[` $pos `]` attr-dict `:` "
+  let assemblyFormat = "$srcvec `[` $pos `]` (`strictfp` $strictfp^)? attr-dict `:` "
     "type($res) `from` type($srcvec)";
   let extraClassDeclaration = [{
     /// Returns the vector bit width. For scalable vectors, the dimension is the
@@ -1896,14 +1939,18 @@ def LLVM_vector_interleave2
                  CPred<"::llvm::cast<VectorType>($vec1.getType()).getElementType() == "
                        "::llvm::cast<VectorType>($res.getType()).getElementType()">]>>,
         ]>,
-        Arguments<(ins LLVM_AnyVector:$vec1, LLVM_AnyVector:$vec2)>;
+        Arguments<(ins LLVM_AnyVector:$vec1, LLVM_AnyVector:$vec2)> {
+  let append arguments = baseArgs;
+}
 
 /// Deinterleave2
 def LLVM_vector_deinterleave2
     : LLVM_OneResultIntrOp<"vector.deinterleave2",
         /*overloadedResults=*/[], /*overloadedOperands=*/[0],
         /*traits=*/[Pure]>,
-        Arguments<(ins LLVM_AnyVector:$vec)>;
+        Arguments<(ins LLVM_AnyVector:$vec)> {
+  let append arguments = baseArgs;
+}
 
 /// Repeat
 def LLVM_vector_repeat
@@ -1911,7 +1958,8 @@ def LLVM_vector_repeat
         /*overloadedResults=*/[0], /*overloadedOperands=*/[0],
         /*traits=*/[Pure]>,
         Arguments<(ins LLVM_AnyVector:$vec)> {
-  let assemblyFormat = "`(` operands `)` attr-dict `:` "
+  let append arguments = baseArgs;
+  let assemblyFormat = "`(` operands `)` (`strictfp` $strictfp^)? attr-dict `:` "
                        "functional-type(operands, results)";
 }
 } // let partition = LLVM_VectorIntrinsicPartition
@@ -1924,14 +1972,18 @@ let partition = LLVM_VPIntrinsicPartition in {
 class LLVM_VPBinaryBase<string mnem, Type element>
     : LLVM_OneResultIntrOp<"vp." # mnem, [0], [], [Pure]>,
       Arguments<(ins LLVM_VectorOf<element>:$lhs, LLVM_VectorOf<element>:$rhs,
-                     LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 class LLVM_VPBinaryI<string mnem> : LLVM_VPBinaryBase<mnem, AnySignlessInteger>;
 
 class LLVM_VPReductionBase<string mnem, Type element>
     : LLVM_OneResultIntrOp<"vp.reduce." # mnem, [], [1], [Pure]>,
       Arguments<(ins element:$satrt_value, LLVM_VectorOf<element>:$val,
-                     LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 class LLVM_VPReductionI<string mnem> : LLVM_VPReductionBase<mnem, AnySignlessInteger>;
 
@@ -1940,7 +1992,9 @@ class LLVM_VPReductionF<string mnem> : LLVM_VPReductionBase<mnem, AnyFloat>;
 class LLVM_VPSelectBase<string mnem>
     : LLVM_OneResultIntrOp<"vp." # mnem, [], [1], [Pure]>,
       Arguments<(ins LLVM_VectorOf<I1>:$cond, LLVM_AnyVector:$true_val,
-                     LLVM_AnyVector:$false_val, I32:$evl)>;
+                     LLVM_AnyVector:$false_val, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 // Integer Binary
 def LLVM_VPSDivOp : LLVM_VPBinaryI<"sdiv">;
@@ -1973,24 +2027,32 @@ def LLVM_VPMergeMinOp  : LLVM_VPSelectBase<"merge">;
 def LLVM_VPLoadOp
     : LLVM_OneResultIntrOp<"vp.load", [0], [0], []>,
       Arguments<(ins LLVM_AnyPointer:$ptr,
-                     LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 def LLVM_VPStoreOp
     : LLVM_ZeroResultIntrOp<"vp.store", [0, 1], []>,
       Arguments<(ins LLVM_AnyVector:$val,
                      LLVM_AnyPointer:$ptr,
-                     LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 // Strided load/store
 def LLVM_VPStridedLoadOp
     : LLVM_OneResultIntrOp<"experimental.vp.strided.load", [0], [0, 1], []>,
       Arguments<(ins LLVM_AnyPointer:$ptr, AnySignlessInteger:$stride,
-                     LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 
 def LLVM_VPStridedStoreOp
     : LLVM_ZeroResultIntrOp<"experimental.vp.strided.store",[0, 1, 2], []>,
       Arguments<(ins LLVM_AnyVector:$val, LLVM_AnyPointer:$ptr,
-                     AnySignlessInteger:$stride, LLVM_VectorOf<I1>:$mask, I32:$evl)>;
+                     AnySignlessInteger:$stride, LLVM_VectorOf<I1>:$mask, I32:$evl)> {
+  let append arguments = baseArgs;
+}
 } // let partition = LLVM_VPIntrinsicPartition
 
 #endif // LLVM_INTRINSIC_OP

@@ -369,6 +369,9 @@ class LLVM_MemAccessOpBase<string mnemonic, list<Trait> traits = []> :
 // Derived intrinsics must append "baseArgs" to their argument list if they
 // enable any of these flags.
 //
+// The field "requiresStrictfp" adds a `strictfp` unit attribute to "baseArgs".
+// It becomes the `strictfp` call-site attribute of the intrinsic call.
+//
 // LLVM `immargs` can be represented as MLIR attributes by providing both
 // the `immArgPositions` and `immArgAttrNames` lists. These two lists should
 // have equal length, with `immArgPositions` containing the argument
@@ -394,6 +397,7 @@ class LLVM_IntrOpBase<Dialect dialect, string opName, string enumName,
         traits)>,
       LLVM_MemOpPatterns,
       Results<!if(!gt(numResults, 0), (outs LLVM_Type:$res), (outs))> {
+  bit requiresStrictfp = 0;
   dag baseArgs = !con(
         !if(!gt(requiresAccessGroup, 0),
             (ins OptionalAttr<LLVM_AccessGroupArrayAttr>:$access_groups),
@@ -412,20 +416,32 @@ class LLVM_IntrOpBase<Dialect dialect, string opName, string enumName,
                   "op_bundle_sizes">:$op_bundle_operands,
                  DenseI32ArrayAttr:$op_bundle_sizes,
                  OptionalAttr<ArrayAttr>:$op_bundle_tags),
-            (ins )));
+            (ins )),
+        !if(requiresStrictfp, (ins UnitAttr:$strictfp), (ins )));
   string llvmEnumName = enumName;
   string overloadedResultsCpp =  "{" # !interleave(overloadedResults, ", ") # "}";
   string overloadedOperandsCpp =  "{" # !interleave(overloadedOperands, ", ") # "}";
   string immArgPositionsCpp = "{" # !interleave(immArgPositions, ", ") # "}";
   string immArgAttrNamesCpp = "{" # !interleave(!foreach(name, immArgAttrNames,
     "StringLiteral(\"" # name # "\")"), ", ") # "}";
+  // Export and import of the `strictfp` attribute as the call-site attribute.
+  // Builders that create the call themselves name it `inst` and use these.
+  code setStrictfpCode = [{
+    if (op.getStrictfp())
+      ::llvm::cast<::llvm::CallBase>(inst)->addFnAttr(
+          ::llvm::Attribute::StrictFP);
+  }];
+  code importStrictfpCode = [{
+    op.setStrictfp(
+        inst->getAttributes().hasFnAttr(::llvm::Attribute::StrictFP));
+  }];
   string baseLlvmBuilder = [{
     auto *inst = LLVM::detail::createIntrinsicCall(
       builder, moduleTranslation, &opInst, llvm::Intrinsic::}] # !interleave([
         enumName, "" # numResults, overloadedResultsCpp, overloadedOperandsCpp,
         immArgPositionsCpp, immArgAttrNamesCpp], ",") # [{);
     (void) inst;
-    }];
+    }] # !if(requiresStrictfp, setStrictfpCode, "");
   string baseLlvmBuilderArgAndResultAttrs = [{
     if (failed(moduleTranslation.convertArgAndResultAttrs(
         op,
@@ -470,7 +486,7 @@ class LLVM_IntrOpBase<Dialect dialect, string opName, string enumName,
     }
     auto op = $_qualCppClassName::create($_builder,
       $_location, resultTypes, mlirOperands, properties, {});
-    }];
+    }] # !if(requiresStrictfp, importStrictfpCode, "");
   string baseMlirBuilderArgAndResultAttrs = [{
     moduleImport.convertArgAndResultAttrs(
       inst, op, }] # immArgPositionsCpp # [{);
@@ -518,7 +534,10 @@ class LLVM_IntrOp<string mnem, list<int> overloadedResults,
                       overloadedResults, overloadedOperands, traits,
                       numResults, requiresAccessGroup, requiresAliasAnalysis,
                       requiresFastmath, requiresArgAndResultAttrs,
-                      requiresOpBundles, immArgPositions, immArgAttrNames>;
+                      requiresOpBundles, immArgPositions, immArgAttrNames> {
+  let requiresStrictfp = 1;
+  let arguments = baseArgs;
+}
 
 // Base class for LLVM intrinsic operations returning no results. Places the
 // intrinsic into the LLVM dialect and prefixes its name with "intr.".
