@@ -8126,6 +8126,9 @@ static void addNonContiguousUpdate(LLVM::ModuleTranslation &moduleTranslation,
   // Unknown descriptor strides conservatively use a descriptor. The runtime
   // merges contiguous dimensions from their actual values.
   bool isContiguous = true;
+  // Whether a single-element dimension whose stride would otherwise break
+  // contiguity was skipped.
+  bool skippedStridedElement = false;
   for (auto [dim, bound] : llvm::enumerate(mapOp.getBounds())) {
     auto bounds = cast<omp::MapBoundsOp>(bound.getDefiningOp());
     auto getInt64 = [&](Value value) {
@@ -8135,12 +8138,19 @@ static void addNonContiguousUpdate(LLVM::ModuleTranslation &moduleTranslation,
     llvm::Value *lower = bounds.getLowerBound()
                              ? getInt64(bounds.getLowerBound())
                              : builder.getInt64(0);
-    llvm::Value *count = builder.CreateAdd(
-        builder.CreateSub(getInt64(bounds.getUpperBound()), lower),
-        builder.getInt64(1));
-    count =
-        builder.CreateSelect(builder.CreateICmpSGT(count, builder.getInt64(0)),
-                             count, builder.getInt64(0));
+    // A dimension selecting one element, such as a scalar subscript, only
+    // offsets the data, so it never breaks contiguity whatever its stride.
+    bool isSingleElement = bounds.getLowerBound() &&
+                           bounds.getLowerBound() == bounds.getUpperBound();
+    llvm::Value *count = builder.getInt64(1);
+    if (!isSingleElement) {
+      count = builder.CreateAdd(
+          builder.CreateSub(getInt64(bounds.getUpperBound()), lower),
+          builder.getInt64(1));
+      count = builder.CreateSelect(
+          builder.CreateICmpSGT(count, builder.getInt64(0)), count,
+          builder.getInt64(0));
+    }
     llvm::Value *stride = sourceStride;
     if (bounds.getStrideInBytes() && bounds.getStride())
       stride = getInt64(bounds.getStride());
@@ -8149,8 +8159,12 @@ static void addNonContiguousUpdate(LLVM::ModuleTranslation &moduleTranslation,
     offsets.push_back(builder.CreateMul(lower, stride));
     counts.push_back(count);
     strides.push_back(stride);
-    isContiguous &= stride == contiguousSize;
-    contiguousSize = builder.CreateMul(contiguousSize, count);
+    if (isSingleElement) {
+      skippedStridedElement |= stride != contiguousSize;
+    } else {
+      isContiguous &= stride == contiguousSize;
+      contiguousSize = builder.CreateMul(contiguousSize, count);
+    }
 
     // Static array types carry the full source shape, including dimensions
     // selected with scalar subscripts. Otherwise the frontend supplies the
@@ -8163,12 +8177,23 @@ static void addNonContiguousUpdate(LLVM::ModuleTranslation &moduleTranslation,
       sourceStride =
           builder.CreateMul(sourceStride, getInt64(bounds.getExtent()));
   }
-  if (isContiguous)
-    return;
 
-  llvm::Value *base = mapData.OriginalValue[mapDataIdx];
-  if (mapOp.getVarPtrPtr())
-    base = builder.CreateLoad(builder.getPtrTy(), base);
+  auto getBase = [&]() -> llvm::Value * {
+    llvm::Value *base = mapData.OriginalValue[mapDataIdx];
+    if (mapOp.getVarPtrPtr())
+      base = builder.CreateLoad(builder.getPtrTy(), base);
+    return base;
+  };
+  if (isContiguous) {
+    // Keep the guard that the descriptor would apply below.
+    if (skippedStridedElement)
+      combinedInfo.Sizes.back() =
+          builder.CreateSelect(builder.CreateIsNull(getBase()),
+                               builder.getInt64(0), combinedInfo.Sizes.back());
+    return;
+  }
+
+  llvm::Value *base = getBase();
   // Absent optional arrays and unallocated descriptors must not issue
   // transfers, including sections with explicit nonempty bounds.
   counts[1] = builder.CreateSelect(builder.CreateIsNull(base),
